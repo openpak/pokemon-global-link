@@ -8,3 +8,9 @@ Quadlet `pokemon-global-link.container` on `openpak.network`, image `ghcr.io/ope
 ## Account erasure (card #120)
 
 Global-link stores no account id, only the trainer id (`pid`) a caller deposits under; pokemon-home's pids come from its account table. Erasure is therefore driven by pokemon-home (`DELETE /internal/accounts/{account_id}/data` on pokemon-home), which calls this service's erase listener: `DELETE http://openpak-pokemon-global-link:9099/internal/accounts/{account_id}/data?pid=<pid>` with `Authorization: Bearer <ACCOUNT_ERASE_KEY>`. The listener is `ERASE_ADDR` (default `:9099`), never published to the host; the key unset means 503. Deletes the trainer's GTS listings and battle records (members, moves). Replies `{"service":"pokemon-global-link","rows":N}`. The website does not need its own step for this service.
+
+## Process termination
+
+Send `SIGTERM` or `SIGINT` and allow at least ten seconds before forcing a stop.
+Allow active requests up to six seconds to finish. Long-lived connections can close at the deadline.
+Check the service logs before retrying interrupted writes.

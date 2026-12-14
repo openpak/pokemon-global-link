@@ -1,5 +1,9 @@
 # Changelog — pokemon-global-link
 
+## v0.3.2 — 2026-12-14
+
+- Handle termination during service restarts. Allow active requests up to six seconds to finish. Long-lived connections can close at the deadline.
+
 ## v0.3.0 — 2026-11-04
 
 - Account erasure (card #120): `DELETE /internal/accounts/{account_id}/data?pid=<trainer id>` with `Authorization: Bearer $ACCOUNT_ERASE_KEY` on its own listener `ERASE_ADDR` (default `:9099`, container network only, not the public API port). Unset key = 503, bad key = 401, non-UUID = 400. Called by pokemon-home, which owns the account to trainer-id mapping.

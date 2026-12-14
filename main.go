@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	emit "github.com/openpak/rewards-emit"
 	"log"
 	"net/http"
@@ -18,6 +19,8 @@ func env(k, d string) string {
 }
 
 func main() {
+	listeners := newHTTPGroup()
+	defer listeners.stop()
 	key := os.Getenv("PGL_INTERNAL_KEY")
 	if key == "" {
 		log.Fatal("PGL_INTERNAL_KEY is required")
@@ -32,12 +35,16 @@ func main() {
 		Rewards: emit.FromEnv("pokemon-global-link")}
 	srv := &http.Server{Addr: env("PGL_HTTP_ADDR", ":20160"), Handler: api.Routes(),
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second}
-	go func() { // account erasure (card #120): own listener, never published to the host
+	{ // account erasure (card #120): own listener, never published to the host
 		es := &http.Server{Addr: env("ERASE_ADDR", ":9099"), Handler: api.EraseRoutes(), ReadHeaderTimeout: 5 * time.Second,
 			ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second}
 		log.Printf("pokemon-global-link erase listener on %s", es.Addr)
-		log.Fatal(es.ListenAndServe())
-	}()
+		listeners.listen(es)
+	}
 	log.Printf("pokemon-global-link listening on %s", srv.Addr)
-	log.Fatal(srv.ListenAndServe())
+	listeners.listen(srv)
+	listeners.wait()
+	flush, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	api.Rewards.Close(flush)
 }
